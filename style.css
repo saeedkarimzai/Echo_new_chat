@@ -445,12 +445,12 @@ html[data-theme=light] .settings-close-area .close button:hover{background:#dfe1
 .mark{width:48px;height:48px;border-radius:16px;background:#313338;padding:4px;transition:border-radius .16s,background .16s}
 .mark:hover{border-radius:14px;background:#5865f2}
 .rail-logo{object-fit:contain}
-.home-pill,.round,.server-pill{width:48px;height:48px;min-width:48px;border:0;border-radius:50%;background:#313338;color:#dbdee1;display:grid;place-items:center;font-size:20px;font-weight:700;transition:border-radius .16s,background .16s,color .16s;position:relative}
-.home-pill:hover,.round:hover,.server-pill:hover{border-radius:16px;background:#5865f2;color:#fff}
-.home-pill{font-size:25px;color:#dbdee1}
-.home-pill:before,.server-pill.active:before{content:"";position:absolute;width:4px;height:0;left:-13px;top:50%;transform:translateY(-50%);border-radius:0 4px 4px 0;background:#fff;transition:height .15s}
-.home-pill:hover:before,.server-pill.active:before{height:30px}
-.home-pill:focus-visible,.server-pill:focus-visible{outline:2px solid #fff;outline-offset:2px}
+.apps-pill,.round,.server-pill{width:48px;height:48px;min-width:48px;border:0;border-radius:50%;background:#313338;color:#dbdee1;display:grid;place-items:center;font-size:20px;font-weight:700;transition:border-radius .16s,background .16s,color .16s;position:relative}
+.apps-pill:hover,.round:hover,.server-pill:hover{border-radius:16px;background:#5865f2;color:#fff}
+.apps-pill{font-size:25px;color:#dbdee1}
+.apps-pill:before,.server-pill.active:before{content:"";position:absolute;width:4px;height:0;left:-13px;top:50%;transform:translateY(-50%);border-radius:0 4px 4px 0;background:#fff;transition:height .15s}
+.apps-pill:hover:before,.server-pill.active:before{height:30px}
+.apps-pill:focus-visible,.server-pill:focus-visible{outline:2px solid #fff;outline-offset:2px}
 .rail-divider{width:32px;height:2px;background:#35363c;border-radius:2px;flex:none;margin:1px 0}
 .servers{width:100%;align-items:center;gap:9px;padding:1px 0 5px;scrollbar-width:thin}
 .server-pill{font-size:13px;background:#313338;color:#dbdee1}
@@ -563,7 +563,7 @@ footer .account-settings-nav:hover,footer #signout:hover{background:#35373c;colo
 }
 @media(max-width:470px){
  .app{grid-template-columns:54px minmax(0,1fr)}
- .mark,.home-pill,.server-pill,.round{width:40px;height:40px;min-width:40px}
+ .mark,.apps-pill,.server-pill,.round{width:40px;height:40px;min-width:40px}
  .chat-head-actions{gap:3px}
  .test-bot-button{display:none}
  .live{display:none}
@@ -622,14 +622,14 @@ button:active{transform:translateY(1px) scale(.98)}
  box-shadow:0 5px 22px #7958ff33,inset 0 1px #ffffff22;
 }
 .mark:hover{background:linear-gradient(135deg,#8059ff,#3f91ff);box-shadow:0 0 25px #8d6bff77}
-.home-pill,.server-pill,.round{
+.apps-pill,.server-pill,.round{
  background:linear-gradient(145deg,#252b4b,#1c2039);
  color:#dcdcff;
  border:1px solid #ffffff0d;
  box-shadow:0 3px 10px #0003;
 }
-.home-pill{background:linear-gradient(145deg,#343b69,#282b50);color:#d9d5ff}
-.home-pill:hover{background:linear-gradient(135deg,#a66cff,#657bff);box-shadow:0 5px 20px #865cff66}
+.apps-pill{background:linear-gradient(145deg,#343b69,#282b50);color:#d9d5ff}
+.apps-pill:hover{background:linear-gradient(135deg,#a66cff,#657bff);box-shadow:0 5px 20px #865cff66}
 .server-pill:nth-child(4n+1){background:linear-gradient(145deg,#44316b,#29254b)}
 .server-pill:nth-child(4n+2){background:linear-gradient(145deg,#244e6e,#1d3153)}
 .server-pill:nth-child(4n+3){background:linear-gradient(145deg,#69375f,#3d294e)}
@@ -963,7 +963,7 @@ dialog .close button:hover{background:#514576;color:#fff}
  .app.mobile-channels-open .side{background:linear-gradient(180deg,#1d2140,#171b31)}
 }
 @media(prefers-reduced-motion:no-preference){
- .server-pill:not(.active):hover,.home-pill:hover{animation:echo-pop .24s ease-out}
+ .server-pill:not(.active):hover,.apps-pill:hover{animation:echo-pop .24s ease-out}
 }
 @keyframes echo-pop{0%{transform:scale(.94)}70%{transform:scale(1.06)}100%{transform:scale(1)}}
 @media(prefers-reduced-motion:reduce){
@@ -974,7 +974,7 @@ html[data-theme="light"] body{background:#eef0ff;color:#252747}
 html[data-theme="light"] .app{background:#eef0ff}
 html[data-theme="light"] .rail{background:linear-gradient(180deg,#e5dcff,#dce7ff 55%,#f2ddf3);border-color:#d2c8f4}
 html[data-theme="light"] .mark{background:#fff;border-color:#c8b4ff}
-html[data-theme="light"] .home-pill,html[data-theme="light"] .server-pill,html[data-theme="light"] .round{background:#fff;color:#554c81;border-color:#d9d4f2}
+html[data-theme="light"] .apps-pill,html[data-theme="light"] .server-pill,html[data-theme="light"] .round{background:#fff;color:#554c81;border-color:#d9d4f2}
 html[data-theme="light"] .server-pill.active{background:linear-gradient(135deg,#9668f5,#6285f4);color:#fff}
 html[data-theme="light"] .side{background:linear-gradient(180deg,#f1efff,#e9eeff);border-color:#d7d4f0}
 html[data-theme="light"] .side header{background:linear-gradient(100deg,#e5dcff,#dce8ff);border-color:#d2d7ef}
@@ -1395,7 +1395,7 @@ html[data-theme="light"] .server-pref-availability{color:#757d9d}
 
 /* Single 4x4-style app launcher keeps the rail compact */
 .rail-app-launcher{position:relative;flex:none;z-index:40}
-.rail-app-launcher .home-pill{font-size:27px;line-height:1}
+.rail-app-launcher .apps-pill{font-size:27px;line-height:1}
 .rail-apps-menu{position:absolute;left:calc(100% + 12px);top:0;z-index:100;min-width:190px;padding:7px;display:grid;gap:4px;background:#202127;border:1px solid #41434d;border-radius:12px;box-shadow:0 14px 38px #0009}
 .rail-apps-menu.hidden{display:none}
 .rail-apps-menu button{display:flex;align-items:center;gap:11px;width:100%;border:0;border-radius:8px;padding:10px 12px;background:transparent;color:#e7e7ed;text-align:left;font-size:13px;font-weight:650;cursor:pointer}
