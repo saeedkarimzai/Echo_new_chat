@@ -15,7 +15,7 @@ jobs:
       - name: Install Playwright
         run: |
           npm install --no-save playwright
-          npx playwright install --with-deps chromium
+          npx playwright install chromium
       - name: Serve app
         run: |
           python3 -m http.server 8000 --bind 127.0.0.1 >/tmp/app-server.log 2>&1 &
