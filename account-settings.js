@@ -398,17 +398,17 @@
   try{const {error}=await S.db.auth.updateUser({password});if(error)throw error;$("account-password").value="";$("account-password-confirm").value="";say("Password updated successfully.")}
   catch(error){say(error.message||String(error),true)}finally{button.disabled=false}
  });
- $("account-copy-id").addEventListener("click",async()=>{try{await navigator.clipboard.writeText(S.user.id);say("Account ID copied.")}catch{say("Clipboard access is unavailable in this browser.",true)}});
+ $("account-copy-id")?.addEventListener("click",async()=>{try{await navigator.clipboard.writeText(S.user.id);say("Account ID copied.")}catch{say("Clipboard access is unavailable in this browser.",true)}});
  document.addEventListener("click",event=>{
   const link=event.target.closest?.("a[href]");if(!link)return;
   const target=new URL(link.href,location.href);if(!/^https?:$/.test(target.protocol)||target.origin===location.origin)return;
   if(readPrefs().confirmExternalLinks&&!confirm("You are opening an external website:\n"+target.hostname+"\nContinue?")){event.preventDefault();event.stopImmediatePropagation();}
  },true);
- $("account-signout").addEventListener("click",async()=>{
+ $("account-signout")?.addEventListener("click",async()=>{
   if(readPrefs().confirmSignout&&!confirm("Sign out of Echo on this device?"))return;
   const {error}=await S.db.auth.signOut();if(error)say(error.message,true);else dialog.close();
  });
- $("message-input").addEventListener("keydown",event=>{
+ $("message-input")?.addEventListener("keydown",event=>{
   if(event.key!=="Enter"||event.shiftKey||event.isComposing)return;
   const overrides=window.echoGetServerPrefOverrides?.(S.server?.id)||{};
   const serverPrefs=window.echoGetServerPrefs?.(S.server?.id)||{};
