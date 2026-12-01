@@ -196,12 +196,16 @@
     try { await loadFriends(); } catch (e) { note("Couldn't load friends: " + (e.message || e), true); }
   }
   $f("open-friends").addEventListener("click", openFriends);
-  const homeButton = $f("home-nav");
-  if (homeButton) homeButton.addEventListener("click", openFriends);
-  document.addEventListener("click", event => { if (!event.target.closest(".rail-app-launcher")) $f("rail-apps-menu")?.classList.add("hidden"); });
-  $f("open-friends").addEventListener("click", () => $f("rail-apps-menu")?.classList.add("hidden"));
-  const logoHomeButton = $f("echo-home-logo");
-  if (logoHomeButton) logoHomeButton.addEventListener("click", openFriends);
+  const appsButton = $f("apps-nav");
+  const appsMenu = $f("rail-apps-menu");
+  if (appsButton && appsMenu) {
+    appsButton.addEventListener("click", event => {
+      event.stopPropagation();
+      appsMenu.classList.toggle("hidden");
+    });
+  }
+  document.addEventListener("click", event => { if (!event.target.closest(".rail-app-launcher")) appsMenu?.classList.add("hidden"); });
+  $f("open-friends").addEventListener("click", () => appsMenu?.classList.add("hidden"));
   const appShell = $f("app");
   const mobileNavButton = $f("mobile-sidebar-toggle");
   const channelNav = $f("channels");
