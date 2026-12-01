@@ -383,14 +383,14 @@
   const blob=new Blob([JSON.stringify(readPrefs(),null,2)],{type:"application/json"});
   const url=URL.createObjectURL(blob),a=document.createElement("a");a.href=url;a.download="echo-settings.json";a.click();URL.revokeObjectURL(url);say("Settings export downloaded.");
  });
- $("account-email-form").addEventListener("submit",async e=>{
+ $("account-email-form")?.addEventListener("submit",async e=>{
   e.preventDefault();const button=$("account-email-save"),email=$("account-new-email").value.trim();
   if(!email.includes("@"))return say("Enter a valid email address.",true);
   button.disabled=true;
   try{const {error}=await S.db.auth.updateUser({email});if(error)throw error;say("Email change requested. Check the new email inbox for a confirmation link.");$("account-new-email").value=""}
   catch(error){say(error.message||String(error),true)}finally{button.disabled=false}
  });
- $("account-password-form").addEventListener("submit",async e=>{
+ $("account-password-form")?.addEventListener("submit",async e=>{
   e.preventDefault();const button=$("account-password-save"),password=$("account-password").value,confirm=$("account-password-confirm").value;
   if(password.length<8)return say("Use at least 8 characters for your new password.",true);
   if(password!==confirm)return say("The passwords do not match.",true);
