@@ -1541,3 +1541,10 @@ button:focus-visible,input:focus-visible,textarea:focus-visible{
  .auth-card-v2{padding:30px 23px!important;border-radius:22px!important}
  .auth-card-v2 h1{font-size:29px!important}
 }
+
+
+/* Echo stability fixes — December 2026 */
+.app{height:100vh;height:100dvh}
+html.yapper-hide-members .app{grid-template-columns:72px 240px minmax(300px,1fr)!important}
+html.yapper-hide-members .right{display:none!important}
+@media(max-width:620px){html.yapper-hide-members .app{grid-template-columns:56px minmax(0,1fr)!important}}
