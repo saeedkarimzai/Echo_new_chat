@@ -174,6 +174,9 @@
     renderMembers();
   }
 
+  window.echoLoadMembers = loadMembers;
+  window.echoRenderMembers = renderMembers;
+
   function renderMembers() {
     const root = document.getElementById("member-list");
     const count = document.getElementById("member-count");
@@ -508,7 +511,7 @@
   });
 
   S.db.auth.onAuthStateChange((event, session) => {
-    if (session?.user) queueMicrotask(() => ensureProfile(session.user));
+    if (session?.user) queueMicrotask(async () => { try { await ensureProfile(session.user); if (S.server) await loadMembers(); } catch (error) { console.warn("Echo member list refresh failed:", error); const root = document.getElementById("member-list"); if (root) root.textContent = "Could not load members. Refresh the page to retry."; } });
     if (event === "SIGNED_OUT") {
       if (S.presence) S.db.removeChannel(S.presence);
       S.presence = null;
