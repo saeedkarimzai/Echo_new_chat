@@ -1,4 +1,4 @@
-// YAPPER friend requests and accepted friends.
+// Echo friend requests and accepted friends.
 (function () {
   if (!window.supabase || typeof S === "undefined" || !S.db) return;
   const $f = id => document.getElementById(id);
@@ -201,11 +201,22 @@
   if (appsButton && appsMenu) {
     appsButton.addEventListener("click", event => {
       event.stopPropagation();
-      appsMenu.classList.toggle("hidden");
+      const willOpen = appsMenu.classList.contains("hidden");
+      appsMenu.classList.toggle("hidden", !willOpen);
+      appsButton.setAttribute("aria-expanded", String(willOpen));
     });
   }
-  document.addEventListener("click", event => { if (!event.target.closest(".rail-app-launcher")) appsMenu?.classList.add("hidden"); });
-  $f("open-friends").addEventListener("click", () => appsMenu?.classList.add("hidden"));
+  function closeAppsMenu() {
+    appsMenu?.classList.add("hidden");
+    appsButton?.setAttribute("aria-expanded", "false");
+  }
+  document.addEventListener("click", event => {
+    if (!event.target.closest(".rail-app-launcher")) closeAppsMenu();
+  });
+  $f("open-friends").addEventListener("click", closeAppsMenu);
+  document.addEventListener("keydown", event => {
+    if (event.key === "Escape") closeAppsMenu();
+  });
   const appShell = $f("app");
   const mobileNavButton = $f("mobile-sidebar-toggle");
   const channelNav = $f("channels");
