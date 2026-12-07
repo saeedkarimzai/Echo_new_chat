@@ -26,7 +26,10 @@
    try{await invoke("message",sent)}catch(e){toast("Test bot: "+(e.message||e))}
   },900);
  },true);
- const timer=setInterval(()=>{if(typeof S!=="undefined"&&S.db){clearInterval(timer);sync();S.db.auth.onAuthStateChange(()=>setTimeout(sync,0));S.db.auth.getSession().then(()=>sync()).catch(()=>{});}},100);
+ sync();
+ S.db.auth.onAuthStateChange(()=>setTimeout(sync,0));
+ S.db.auth.getSession().then(()=>sync()).catch(()=>{});
+
  const originalSelectChannel=window.selectChannel;
  if(typeof originalSelectChannel==="function")window.selectChannel=async function(id){const result=await originalSelectChannel(id);sync();return result;};
  const originalSelectServer=window.selectServer;
