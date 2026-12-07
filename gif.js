@@ -76,5 +76,7 @@
   if(typeof S!=="undefined"&&S.db){S.db.auth.onAuthStateChange(()=>setTimeout(syncButtons,0));S.db.auth.getSession().then(()=>syncButtons());}
   const originalSelect=window.selectChannel;
   if(typeof originalSelect==="function")window.selectChannel=async function(id){const r=await originalSelect(id);syncButtons();return r;};
-  setInterval(syncButtons,1200);
+  const originalSelectServer=window.selectServer;
+  if(typeof originalSelectServer==="function")window.selectServer=async function(id){const r=await originalSelectServer(id);syncButtons();return r;};
+  window.addEventListener("pageshow",syncButtons);
 })();
