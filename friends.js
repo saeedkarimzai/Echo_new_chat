@@ -132,7 +132,7 @@
     accepted.sort((a, b) => (profiles[a.requester_id === currentUserId ? a.addressee_id : a.requester_id]?.username || "").localeCompare(profiles[b.requester_id === currentUserId ? b.addressee_id : b.requester_id]?.username || ""));
     accepted.forEach(r => {
       const friendId = r.requester_id === currentUserId ? r.addressee_id : r.requester_id;
-      friendsRoot.append(friendRow(profiles[friendId], "YAPPER friend", [
+      friendsRoot.append(friendRow(profiles[friendId], "Echo friend", [
         { label: "Message", className: "friend-action", action: () => {
           const modal = $f("dm-modal"), input = $f("dm-username"), form = $f("dm-open-form");
           if (!modal || !input || !form) return note("Private messages are unavailable.", true);
@@ -164,7 +164,7 @@
       const { data: target, error: lookupError } = await S.db.from("profiles")
         .select("id,username").eq("username", username).maybeSingle();
       if (lookupError) throw lookupError;
-      if (!target) throw new Error("No YAPPER user has that username.");
+      if (!target) throw new Error("No Echo user has that username.");
       if (target.id === currentUserId) throw new Error("You can't send a friend request to yourself.");
       const { data: existing, error: existingError } = await S.db.from("friendships")
         .select("id,requester_id,addressee_id,status")
