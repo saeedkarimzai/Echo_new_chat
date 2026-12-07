@@ -138,7 +138,6 @@
           if (memberIndex >= 0) S.memberProfiles[memberIndex] = { ...S.memberProfiles[memberIndex], ...updated };
         });
         renderMembers();
-        if (typeof window.renderMessages === "function") window.renderMessages();
       })
       .subscribe(async status => {
         if (status === "SUBSCRIBED") {
@@ -272,7 +271,7 @@
     }
     S.messages.forEach((message, index) => {
       const profile = S.profiles[message.user_id];
-      const name = profile?.username || (message.user_id === S.user?.id ? (S.profile?.username || "You") : "Yapper");
+      const name = profile?.username || (message.user_id === S.user?.id ? (S.profile?.username || "You") : "Echo");
       const avatarUrl = profile?.avatar_url;
       const article = document.createElement("article");
       const previous = S.messages[index - 1];
@@ -367,11 +366,7 @@
     });
     const messagePreferences = window.echoGetServerPrefs?.(S.server?.id) || {};
     if (messagePreferences.autoScroll !== false) root.scrollTop = root.scrollHeight;
-    hydrateMessageProfiles().then(() => {
-      if (S.messages.some(m => !S.profiles[m.user_id])) return;
-      // Re-render once profile data has been fetched.
-      if (S.messages.some(m => S.profiles[m.user_id])) window.renderMessagesAgain = false;
-    }).catch(() => {});
+    hydrateMessageProfiles().catch(() => {});
   };
 
   const originalSelectServer = window.selectServer;
