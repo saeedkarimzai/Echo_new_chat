@@ -377,15 +377,6 @@
       return result;
     };
   }
-  const originalSelectChannel = window.selectChannel;
-  if (typeof originalSelectChannel === "function") {
-    window.selectChannel = async function (id) {
-      const result = await originalSelectChannel(id);
-      await hydrateMessageProfiles();
-      window.renderMessages();
-      return result;
-    };
-  }
 
   document.addEventListener("click", event => {
     const anchor = event.target.closest(".message-text a, .dm-message-content a");
