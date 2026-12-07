@@ -12,7 +12,7 @@
  function sync(){button.disabled=!current()||busy}
  button.addEventListener("click",async()=>{
   if(busy)return;busy=true;button.textContent="Adding bot…";sync();
-  try{await invoke("join");toast("🤖 YAPPER Test Bot joined this server!");}
+  try{await invoke("join");toast("🤖 Echo Test Bot joined this server!");}
   catch(e){toast("Test bot: "+(e.message||e));}
   finally{busy=false;button.textContent="🤖 Test bot";sync()}
  });
@@ -26,7 +26,9 @@
    try{await invoke("message",sent)}catch(e){toast("Test bot: "+(e.message||e))}
   },900);
  },true);
- const timer=setInterval(()=>{if(typeof S!=="undefined"&&S.db){clearInterval(timer);sync();S.db.auth.onAuthStateChange(()=>setTimeout(sync,0));}},250);
- const observer=new MutationObserver(sync);observer.observe(document.getElementById("app"),{attributes:true,attributeFilter:["class"]});
- const channelWatch=setInterval(()=>{if(typeof S!=="undefined"&&S.db){sync();}},1000);
+ const timer=setInterval(()=>{if(typeof S!=="undefined"&&S.db){clearInterval(timer);sync();S.db.auth.onAuthStateChange(()=>setTimeout(sync,0));S.db.auth.getSession().then(()=>sync()).catch(()=>{});}},100);
+ const originalSelectChannel=window.selectChannel;
+ if(typeof originalSelectChannel==="function")window.selectChannel=async function(id){const result=await originalSelectChannel(id);sync();return result;};
+ const originalSelectServer=window.selectServer;
+ if(typeof originalSelectServer==="function")window.selectServer=async function(id){const result=await originalSelectServer(id);sync();return result;};
 })();
