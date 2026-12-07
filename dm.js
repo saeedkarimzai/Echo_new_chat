@@ -1,4 +1,4 @@
-// YAPPER private direct messages for accepted friends.
+// Echo private direct messages for accepted friends.
 (function(){
   if(typeof S==="undefined"||!S.db)return;
   const $d=id=>document.getElementById(id);
@@ -79,6 +79,7 @@
   const openDmsButton=$d("open-dms");
   if(openDmsButton)openDmsButton.addEventListener("click",()=>{
     $d("rail-apps-menu")?.classList.add("hidden");
+    $d("apps-nav")?.setAttribute("aria-expanded", "false");
     const modal=$d("dm-modal");
     if(!modal)return;
     if(!userId)return note("Sign in first to use DMs.",true);
