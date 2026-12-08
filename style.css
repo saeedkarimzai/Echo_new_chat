@@ -1782,3 +1782,6 @@ dialog button.primary:hover,.primary:hover,.auth-submit-v2:hover{background:var(
 .echo-home-tip-actions{display:flex;gap:7px;flex-wrap:wrap}.echo-home-tip-actions button{min-height:34px;padding:0 10px;font-size:10px}
 .echo-home-tip-actions button:last-child{background:#5865f2;border-color:#5865f2;color:#fff}
 @media(max-width:620px){.home-nav{width:44px;min-height:54px}.echo-home{padding:22px 15px}.echo-home-mark{width:50px;height:50px;flex-basis:50px;border-radius:16px;font-size:24px}.echo-home-actions{gap:7px;margin-bottom:28px}.echo-home-actions button{padding:0 10px;font-size:11px}.echo-home-tip{align-items:flex-start;flex-wrap:wrap}.echo-home-tip-actions{width:100%;padding-left:51px}.echo-home-top h1{font-size:27px}}
+
+/* Home navigation now lives in the apps menu, replacing the old DM rail shortcut. */
+.rail-apps-menu button.active{background:#404249!important;color:#fff!important}
