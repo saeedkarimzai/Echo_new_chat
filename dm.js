@@ -277,9 +277,6 @@
     try {
       await sendMessage(content);
       el.input.value = "";
-      if (window.yapperDmTypingLeave) {
-        // Keep the active conversation; the typing helper is stopped only on chat changes.
-      }
     } catch (error) {
       note(error?.message || String(error), true);
     } finally {
