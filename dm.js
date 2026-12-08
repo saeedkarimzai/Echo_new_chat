@@ -1,346 +1,39 @@
-// Echo private direct messages for accepted friends.
+// Echo Direct Messages — redesigned Discord-style inbox.
 (function () {
   if (typeof S === "undefined" || !S.db) return;
-
   const $ = id => document.getElementById(id);
   const el = {
-    modal: $("dm-modal"),
-    openButton: $("open-dms"),
-    openForm: $("dm-open-form"),
-    username: $("dm-username"),
-    openChat: $("dm-open-button"),
-    feedback: $("dm-feedback"),
-    friends: $("dm-friends-list"),
-    title: $("dm-active-title"),
-    peerAvatar: $("dm-peer-avatar"),
-    messages: $("dm-messages"),
-    messageForm: $("dm-message-form"),
-    input: $("dm-message-input"),
-    send: $("dm-send")
+    modal:$("dm-modal"), openButton:$("open-dms"), openForm:$("dm-open-form"),
+    username:$("dm-username"), openChat:$("dm-open-button"), feedback:$("dm-feedback"),
+    friends:$("dm-friends-list"), friendCount:$("dm-friend-count"), recent:$("dm-recent-list"),
+    title:$("dm-active-title"), subtitle:$("dm-peer-subtitle"), peerAvatar:$("dm-peer-avatar"),
+    messages:$("dm-messages"), messageForm:$("dm-message-form"), input:$("dm-message-input"), send:$("dm-send")
   };
-
   if (!el.modal || !el.openForm || !el.messageForm || !el.messages || !el.input || !el.send) {
-    console.error("Echo DMs could not start: required DM elements are missing.");
-    return;
+    console.error("Echo DMs could not start: required elements are missing."); return;
   }
-
-  let userId = null;
-  let peerId = null;
-  let peerName = "";
-  let subscription = null;
-  let chatVersion = 0;
-  let sending = false;
-
-  function note(message, isError = false) {
-    if (!el.feedback) return;
-    el.feedback.textContent = message || "";
-    el.feedback.classList.toggle("error", isError);
-    el.feedback.setAttribute("role", isError ? "alert" : "status");
-  }
-
-  function initials(name) {
-    return String(name || "?").trim().charAt(0).toUpperCase() || "?";
-  }
-
-  function paintPeerAvatar(profile) {
-    if (!el.peerAvatar) return;
-    el.peerAvatar.replaceChildren();
-    if (profile?.avatar_url) {
-      const image = document.createElement("img");
-      image.src = profile.avatar_url;
-      image.alt = "";
-      image.loading = "lazy";
-      image.onerror = () => {
-        el.peerAvatar.replaceChildren();
-        el.peerAvatar.textContent = initials(peerName);
-      };
-      el.peerAvatar.append(image);
-    } else {
-      el.peerAvatar.textContent = initials(peerName);
-    }
-  }
-
-  function stopSubscription() {
-    if (subscription) S.db.removeChannel(subscription);
-    subscription = null;
-  }
-
-  function resetChat(message = "No direct message selected") {
-    chatVersion++;
-    stopSubscription();
-    if (window.yapperDmTypingLeave) window.yapperDmTypingLeave();
-    peerId = null;
-    peerName = "";
-    if (el.title) el.title.textContent = message;
-    if (el.peerAvatar) el.peerAvatar.textContent = "?";
-    el.messages.replaceChildren();
-    el.input.value = "";
-    el.input.disabled = true;
-    el.send.disabled = true;
-  }
-
-  async function renderMessages(rows, version, append = false) {
-    if (version !== chatVersion || !peerId) return;
-    const list = Array.isArray(rows) ? rows : [];
-    const ids = [...new Set(list.flatMap(message => [message.sender_id, message.recipient_id]).filter(Boolean))];
-    const profiles = {};
-
-    if (ids.length) {
-      const result = await S.db.from("profiles")
-        .select("id,username,avatar_url")
-        .in("id", ids);
-      if (result.error) throw result.error;
-      (result.data || []).forEach(profile => { profiles[profile.id] = profile; });
-    }
-    if (version !== chatVersion || !peerId) return;
-    if (!append) el.messages.replaceChildren();
-
-    for (const message of list) {
-      if (!message?.id || el.messages.querySelector('[data-id="' + CSS.escape(String(message.id)) + '"]')) continue;
-
-      const profile = profiles[message.sender_id] || {};
-      const name = profile.username || (message.sender_id === userId ? (S.profile?.username || "You") : "Friend");
-      const row = document.createElement("article");
-      row.className = "social-message dm-message-row";
-      row.dataset.id = message.id;
-      row.dataset.userId = message.sender_id || "";
-
-      const avatar = document.createElement("div");
-      avatar.className = "dm-message-avatar";
-      if (profile.avatar_url) {
-        const image = document.createElement("img");
-        image.src = profile.avatar_url;
-        image.alt = "";
-        image.loading = "lazy";
-        image.onerror = () => { avatar.replaceChildren(); avatar.textContent = initials(name); };
-        avatar.append(image);
-      } else {
-        avatar.textContent = initials(name);
-      }
-
-      const main = document.createElement("div");
-      main.className = "dm-message-main";
-      const meta = document.createElement("div");
-      meta.className = "social-message-meta";
-      const author = document.createElement("b");
-      author.textContent = name;
-      const time = document.createElement("time");
-      const date = new Date(message.created_at);
-      time.textContent = Number.isNaN(date.getTime()) ? "" : date.toLocaleTimeString([], { hour: "numeric", minute: "2-digit" });
-      const body = document.createElement("div");
-      body.className = "dm-message-content";
-      if (typeof window.yapperRenderContent === "function") {
-        window.yapperRenderContent(body, message.content, "dm");
-      } else {
-        body.textContent = message.content || "";
-      }
-
-      meta.append(author, time);
-      main.append(meta, body);
-      row.append(avatar, main);
-      el.messages.append(row);
-    }
-
-    if (version === chatVersion) el.messages.scrollTop = el.messages.scrollHeight;
-  }
-
-  async function sendMessage(content) {
-    if (!userId || !peerId) throw new Error("Open a private chat first.");
-    const result = await S.db.from("direct_messages")
-      .insert({ sender_id: userId, recipient_id: peerId, content })
-      .select("id,sender_id,recipient_id,content,created_at")
-      .single();
-    if (result.error) throw result.error;
-    await renderMessages([result.data], chatVersion, true);
-  }
-
-  window.yapperDmSendGif = async function (url) {
-    if (typeof url !== "string" || !/^https:\/\//i.test(url)) throw new Error("That GIF link is not valid.");
-    await sendMessage("[[GIF:" + url + "]]");
-  };
-
-  async function openChat(event) {
-    if (event?.preventDefault) event.preventDefault();
-    if (!userId) {
-      note("Sign in first to use direct messages.", true);
-      return;
-    }
-
-    const username = String(el.username.value || "").trim();
-    if (!/^[a-z0-9_]{2,24}$/i.test(username)) {
-      note("Enter a valid Echo username (2–24 letters, numbers, or underscores).", true);
-      el.username.focus();
-      return;
-    }
-
-    el.openChat.disabled = true;
-    note("Finding friend…");
-    try {
-      const lookup = await S.db.from("profiles")
-        .select("id,username,avatar_url")
-        .ilike("username", username)
-        .limit(1)
-        .maybeSingle();
-      if (lookup.error) throw lookup.error;
-      if (!lookup.data) throw new Error("No Echo user has that username.");
-      if (lookup.data.id === userId) throw new Error("You can't DM yourself.");
-
-      const friendship = await S.db.from("friendships")
-        .select("id")
-        .eq("status", "accepted")
-        .or(
-          "and(requester_id.eq." + userId + ",addressee_id.eq." + lookup.data.id + ")," +
-          "and(requester_id.eq." + lookup.data.id + ",addressee_id.eq." + userId + ")"
-        )
-        .limit(1)
-        .maybeSingle();
-      if (friendship.error) throw friendship.error;
-      if (!friendship.data) throw new Error("You can only message accepted friends. Add them as a friend first.");
-
-      chatVersion++;
-      const version = chatVersion;
-      stopSubscription();
-      if (window.yapperDmTypingLeave) window.yapperDmTypingLeave();
-      peerId = lookup.data.id;
-      peerName = lookup.data.username || username;
-      el.title.textContent = "@" + peerName;
-      paintPeerAvatar(lookup.data);
-      el.input.disabled = false;
-      el.send.disabled = false;
-      el.input.placeholder = "Message @" + peerName + "…";
-      el.input.focus();
-      note("Loading conversation…");
-
-      const filter =
-        "and(sender_id.eq." + userId + ",recipient_id.eq." + peerId + ")," +
-        "and(sender_id.eq." + peerId + ",recipient_id.eq." + userId + ")";
-      const history = await S.db.from("direct_messages")
-        .select("id,sender_id,recipient_id,content,created_at")
-        .or(filter)
-        .order("created_at", { ascending: true })
-        .limit(100);
-      if (history.error) throw history.error;
-      if (version !== chatVersion) return;
-      await renderMessages(history.data || [], version);
-
-      const accept = payload => {
-        const message = payload?.new;
-        if (!message || version !== chatVersion || !peerId) return;
-        if (message.sender_id !== peerId && message.recipient_id !== peerId) return;
-        renderMessages([message], version, true).catch(error => note(error.message || String(error), true));
-        if (message.sender_id === peerId && typeof window.yapperNotifyIncoming === "function") {
-          window.yapperNotifyIncoming(message, { direct: true, senderName: peerName });
-        }
-      };
-
-      subscription = S.db.channel("echo-dm-" + userId + "-" + peerId + "-" + version)
-        .on("postgres_changes", { event: "INSERT", schema: "public", table: "direct_messages", filter: "sender_id=eq." + userId }, accept)
-        .on("postgres_changes", { event: "INSERT", schema: "public", table: "direct_messages", filter: "recipient_id=eq." + userId }, accept)
-        .subscribe(status => {
-          if (version !== chatVersion) return;
-          if (status === "CHANNEL_ERROR" || status === "TIMED_OUT") {
-            note("Chat loaded, but live updates are unavailable. Try reopening the conversation.", true);
-          } else if (status === "SUBSCRIBED") {
-            note("Private chat with @" + peerName);
-          }
-        });
-
-      if (window.yapperDmTypingJoin) window.yapperDmTypingJoin(peerId, peerName);
-    } catch (error) {
-      note(error?.message || String(error), true);
-    } finally {
-      el.openChat.disabled = false;
-    }
-  }
-
-  async function loadDmFriends() {
-    if (!el.friends) return;
-    if (!userId) { el.friends.textContent = "Sign in to see your friends."; return; }
-    el.friends.textContent = "Loading friends…";
-    try {
-      const { data: rows, error } = await S.db.from("friendships")
-        .select("requester_id,addressee_id").eq("status", "accepted")
-        .or("requester_id.eq." + userId + ",addressee_id.eq." + userId);
-      if (error) throw error;
-      const ids = [...new Set((rows || []).map(row => row.requester_id === userId ? row.addressee_id : row.requester_id).filter(Boolean))];
-      if (!ids.length) { el.friends.textContent = "No friends yet. Add someone as a friend to start chatting."; return; }
-      const result = await S.db.from("profiles").select("id,username,avatar_url").in("id", ids).order("username");
-      if (result.error) throw result.error;
-      el.friends.replaceChildren();
-      (result.data || []).forEach(profile => {
-        const button = document.createElement("button");
-        button.type = "button";
-        button.className = "friend-row dm-contact-row";
-        const avatar = document.createElement("span");
-        avatar.className = "avatar";
-        if (profile.avatar_url) {
-          const image = document.createElement("img");
-          image.src = profile.avatar_url; image.alt = ""; avatar.append(image);
-        } else avatar.textContent = initials(profile.username);
-        const name = document.createElement("span");
-        name.className = "friend-name"; name.textContent = "@" + (profile.username || "friend");
-        const action = document.createElement("span");
-        action.className = "friend-action"; action.textContent = "Message →";
-        button.append(avatar, name, action);
-        button.addEventListener("click", () => {
-          el.username.value = profile.username || "";
-          el.openForm.requestSubmit();
-        });
-        el.friends.append(button);
-      });
-      if (!el.friends.children.length) el.friends.textContent = "No friend profiles found.";
-    } catch (error) {
-      el.friends.textContent = "Couldn't load friends: " + (error?.message || String(error));
-    }
-  }
-
-  if (el.openButton) {
-    el.openButton.addEventListener("click", () => {
-      $("rail-apps-menu")?.classList.add("hidden");
-      $("apps-nav")?.setAttribute("aria-expanded", "false");
-      if (!userId) { note("Sign in first to use direct messages.", true); return; }
-      if (!el.modal.open) el.modal.showModal();
-      loadDmFriends();
-    });
-  }
-
-  el.openForm.addEventListener("submit", openChat);
-
-  el.messageForm.addEventListener("submit", async event => {
-    event.preventDefault();
-    const content = String(el.input.value || "").trim();
-    if (!content || !peerId || !userId || sending) return;
-
-    sending = true;
-    el.send.disabled = true;
-    try {
-      await sendMessage(content);
-      el.input.value = "";
-    } catch (error) {
-      note(error?.message || String(error), true);
-    } finally {
-      sending = false;
-      el.send.disabled = !peerId;
-      if (peerId) el.input.focus();
-    }
-  });
-
-  function setUser(id) {
-    const nextId = id || null;
-    if (nextId === userId) return;
-    userId = nextId;
-    resetChat(nextId ? "Choose a friend to start chatting" : "Sign in to use direct messages");
-    if (!nextId) note("Sign in to start a private conversation.");
-    else { note(""); loadDmFriends(); }
-  }
-
-  S.db.auth.onAuthStateChange((_event, session) => {
-    setUser(session?.user?.id || null);
-  });
-  S.db.auth.getSession().then(({ data, error }) => {
-    if (error) note(error.message, true);
-    setUser(data?.session?.user?.id || null);
-  }).catch(error => note(error?.message || String(error), true));
-
-  window.addEventListener("beforeunload", stopSubscription);
+  let userId=null, peerId=null, peerName="", peerProfile=null, subscription=null, chatVersion=0, sending=false;
+  const profiles=new Map();
+  function note(message,error=false){el.feedback.textContent=message||"";el.feedback.classList.toggle("error",error);}
+  function initials(name){return String(name||"?").trim().charAt(0).toUpperCase()||"?";}
+  function avatar(node,profile,sizeClass=""){node.replaceChildren();node.className=(node.className.split(" ").filter(x=>x!=="has-image").join(" ")+(sizeClass?" "+sizeClass:"")).trim();if(profile?.avatar_url){const img=document.createElement("img");img.src=profile.avatar_url;img.alt="";img.loading="lazy";img.onerror=()=>{node.replaceChildren();node.textContent=initials(profile.username);};node.append(img);node.classList.add("has-image");}else node.textContent=initials(profile?.username);}
+  function stopSubscription(){if(subscription)S.db.removeChannel(subscription);subscription=null;}
+  function resetChat(message="Choose a conversation"){chatVersion++;stopSubscription();window.yapperDmTypingLeave?.();peerId=null;peerName="";peerProfile=null;el.title.textContent=message;el.subtitle.textContent="Your private space";avatar(el.peerAvatar,null);el.messages.replaceChildren();const welcome=document.createElement("div");welcome.className="echo-dm-welcome";welcome.innerHTML='<div class="echo-dm-welcome-icon">✉</div><h2>Your conversations, together.</h2><p>Pick a friend on the left to start chatting.</p>';el.messages.append(welcome);el.input.value="";el.input.disabled=true;el.send.disabled=true;el.input.placeholder="Choose a friend to start messaging…";}
+  async function getProfiles(ids){const missing=[...new Set(ids)].filter(id=>id&&!profiles.has(id));if(missing.length){const r=await S.db.from("profiles").select("id,username,avatar_url").in("id",missing);if(r.error)throw r.error;(r.data||[]).forEach(p=>profiles.set(p.id,p));}return profiles;}
+  function makeContact(profile,kind="friend"){const button=document.createElement("button");button.type="button";button.className="echo-dm-contact"+(peerId===profile.id?" active":"");button.dataset.peerId=profile.id;const pic=document.createElement("span");pic.className="echo-dm-contact-avatar";avatar(pic,profile);const copy=document.createElement("span");copy.className="echo-dm-contact-copy";const name=document.createElement("b");name.textContent=profile.username||"Echo friend";const detail=document.createElement("small");detail.textContent=kind==="recent"?"Open conversation":"Start a conversation";copy.append(name,detail);button.append(pic,copy);button.addEventListener("click",()=>openProfile(profile));return button;}
+  async function loadFriends(){if(!userId){el.friends.textContent="Sign in to see your friends.";return;}el.friends.textContent="Loading friends…";try{const r=await S.db.from("friendships").select("requester_id,addressee_id").eq("status","accepted").or("requester_id.eq."+userId+",addressee_id.eq."+userId);if(r.error)throw r.error;const ids=[...new Set((r.data||[]).map(x=>x.requester_id===userId?x.addressee_id:x.requester_id).filter(Boolean))];if(!ids.length){el.friends.textContent="No friends yet. Add someone to start chatting.";el.friendCount.textContent="0";return;}await getProfiles(ids);const list=ids.map(id=>profiles.get(id)).filter(Boolean).sort((a,b)=>(a.username||"").localeCompare(b.username||""));el.friends.replaceChildren(...list.map(p=>makeContact(p)));el.friendCount.textContent=String(list.length);}catch(e){el.friends.textContent="Couldn't load friends: "+(e.message||String(e));}}
+  async function loadRecent(){if(!userId)return;el.recent.textContent="Loading…";try{const r=await S.db.from("direct_messages").select("id,sender_id,recipient_id,content,created_at").or("sender_id.eq."+userId+",recipient_id.eq."+userId).order("created_at",{ascending:false}).limit(200);if(r.error)throw r.error;const latest=new Map();(r.data||[]).forEach(m=>{const id=m.sender_id===userId?m.recipient_id:m.sender_id;if(id&&!latest.has(id))latest.set(id,m);});const ids=[...latest.keys()];if(!ids.length){el.recent.innerHTML='<div class="echo-dm-list-empty">No chats yet. Choose a friend below.</div>';return;}await getProfiles(ids);const sorted=ids.map(id=>profiles.get(id)).filter(Boolean);el.recent.replaceChildren(...sorted.map(p=>makeContact(p,"recent")));}catch(e){el.recent.textContent="Couldn't load conversations: "+(e.message||String(e));}}
+  async function renderMessages(rows,version,append=false){if(version!==chatVersion||!peerId)return;const list=Array.isArray(rows)?rows:[];await getProfiles(list.map(m=>m.sender_id));if(version!==chatVersion||!peerId)return;if(!append)el.messages.replaceChildren();if(!list.length&&!append){const empty=document.createElement("div");empty.className="echo-dm-empty-chat";empty.innerHTML="<h2>This is the beginning.</h2><p>Send a message to start the conversation.</p>";el.messages.append(empty);return;}for(const m of list){if(!m?.id||el.messages.querySelector('[data-id="'+CSS.escape(String(m.id))+'"]'))continue;const p=profiles.get(m.sender_id)||{username:m.sender_id===userId?(S.profile?.username||"You"):"Friend"};const row=document.createElement("article");row.className="social-message dm-message-row echo-dm-message"+(m.sender_id===userId?" own":"");row.dataset.id=m.id;const pic=document.createElement("div");pic.className="dm-message-avatar";avatar(pic,p);const main=document.createElement("div");main.className="dm-message-main";const meta=document.createElement("div");meta.className="social-message-meta";const name=document.createElement("b");name.textContent=p.username||"Friend";const time=document.createElement("time");const date=new Date(m.created_at);time.textContent=Number.isNaN(date.getTime())?"":date.toLocaleTimeString([],{hour:"numeric",minute:"2-digit"});const body=document.createElement("div");body.className="dm-message-content";if(typeof window.yapperRenderContent==="function")window.yapperRenderContent(body,m.content,"dm");else body.textContent=m.content||"";meta.append(name,time);main.append(meta,body);row.append(pic,main);el.messages.append(row);}if(version===chatVersion)el.messages.scrollTop=el.messages.scrollHeight;}
+  async function sendMessage(content){if(!userId||!peerId)throw Error("Choose a conversation first.");const r=await S.db.from("direct_messages").insert({sender_id:userId,recipient_id:peerId,content}).select("id,sender_id,recipient_id,content,created_at").single();if(r.error)throw r.error;await renderMessages([r.data],chatVersion,true);loadRecent().catch(()=>{});}
+  window.yapperDmSendGif=async url=>{if(typeof url!=="string"||!/^https:\/\//i.test(url))throw Error("That GIF link is not valid.");await sendMessage("[[GIF:"+url+"]]");};
+  async function openProfile(profile){if(!userId||!profile?.id)return;if(profile.id===userId){note("You can't message yourself.",true);return;}chatVersion++;const version=chatVersion;stopSubscription();window.yapperDmTypingLeave?.();peerId=profile.id;peerProfile=profile;peerName=profile.username||"Friend";el.title.textContent="@"+peerName;el.subtitle.textContent="Direct message";avatar(el.peerAvatar,profile,"echo-dm-peer-avatar");el.input.disabled=false;el.send.disabled=false;el.input.placeholder="Message @"+peerName;el.input.focus();note("Loading conversation…");document.querySelectorAll(".echo-dm-contact").forEach(x=>x.classList.toggle("active",x.dataset.peerId===peerId));try{const filter="and(sender_id.eq."+userId+",recipient_id.eq."+peerId+"),and(sender_id.eq."+peerId+",recipient_id.eq."+userId+")";const r=await S.db.from("direct_messages").select("id,sender_id,recipient_id,content,created_at").or(filter).order("created_at",{ascending:true}).limit(100);if(r.error)throw r.error;if(version!==chatVersion)return;await renderMessages(r.data||[],version);const accept=payload=>{const m=payload?.new;if(!m||version!==chatVersion||!peerId||(m.sender_id!==peerId&&m.recipient_id!==peerId))return;renderMessages([m],version,true).catch(e=>note(e.message||String(e),true));if(m.sender_id===peerId)window.yapperNotifyIncoming?.(m,{direct:true,senderName:peerName});};subscription=S.db.channel("echo-dm-"+userId+"-"+peerId+"-"+version).on("postgres_changes",{event:"INSERT",schema:"public",table:"direct_messages",filter:"sender_id=eq."+userId},accept).on("postgres_changes",{event:"INSERT",schema:"public",table:"direct_messages",filter:"recipient_id=eq."+userId},accept).subscribe(status=>{if(version!==chatVersion)return;if(status==="CHANNEL_ERROR"||status==="TIMED_OUT")note("Chat is open, but live updates are unavailable.",true);else if(status==="SUBSCRIBED")note("You're chatting privately with @"+peerName);});window.yapperDmTypingJoin?.(peerId,peerName);}catch(e){note(e.message||String(e),true);}}
+  async function openChat(event){event?.preventDefault();if(!userId){note("Sign in first to use direct messages.",true);return;}const username=String(el.username.value||"").trim();if(!/^[a-z0-9_]{2,24}$/i.test(username)){note("Enter a username with 2–24 letters, numbers, or underscores.",true);el.username.focus();return;}el.openChat.disabled=true;note("Finding friend…");try{const r=await S.db.from("profiles").select("id,username,avatar_url").ilike("username",username).limit(1).maybeSingle();if(r.error)throw r.error;if(!r.data)throw Error("No Echo user has that username.");if(r.data.id===userId)throw Error("You can't DM yourself.");const f=await S.db.from("friendships").select("id").eq("status","accepted").or("and(requester_id.eq."+userId+",addressee_id.eq."+r.data.id+"),and(requester_id.eq."+r.data.id+",addressee_id.eq."+userId+")").limit(1).maybeSingle();if(f.error)throw f.error;if(!f.data)throw Error("You can only message accepted friends. Add them as a friend first.");profiles.set(r.data.id,r.data);await openProfile(r.data);el.username.value="";}catch(e){note(e.message||String(e),true);}finally{el.openChat.disabled=false;}}
+  if(el.openButton)el.openButton.addEventListener("click",()=>{ $("rail-apps-menu")?.classList.add("hidden");$("apps-nav")?.setAttribute("aria-expanded","false");if(!userId){note("Sign in first to use direct messages.",true);return;}if(!el.modal.open)el.modal.showModal();loadFriends();loadRecent();});
+  el.openForm.addEventListener("submit",openChat);
+  el.messageForm.addEventListener("submit",async event=>{event.preventDefault();const content=String(el.input.value||"").trim();if(!content||!peerId||!userId||sending)return;sending=true;el.send.disabled=true;try{await sendMessage(content);el.input.value="";}catch(e){note(e.message||String(e),true);}finally{sending=false;el.send.disabled=!peerId;if(peerId)el.input.focus();}});
+  el.input.addEventListener("keydown",e=>{if(e.key==="Enter"&&!e.shiftKey){e.preventDefault();el.messageForm.requestSubmit();}});
+  function setUser(id){if(id===userId)return;userId=id||null;profiles.clear();resetChat(userId?"Choose a conversation":"Sign in to use direct messages");if(!userId){el.friends.textContent="Sign in to see your friends.";el.recent.textContent="Sign in to see conversations.";}else if(el.modal.open){loadFriends();loadRecent();}}
+  S.db.auth.onAuthStateChange((_event,session)=>setUser(session?.user?.id||null));
+  S.db.auth.getSession().then(({data,error})=>{if(error)note(error.message,true);setUser(data?.session?.user?.id||null);}).catch(e=>note(e.message||String(e),true));
+  window.addEventListener("beforeunload",stopSubscription);
 })();
