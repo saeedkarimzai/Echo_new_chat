@@ -1785,3 +1785,16 @@ dialog button.primary:hover,.primary:hover,.auth-submit-v2:hover{background:var(
 
 /* Home navigation now lives in the apps menu, replacing the old DM rail shortcut. */
 .rail-apps-menu button.active{background:#404249!important;color:#fff!important}
+
+/* Live profile preview in User Settings */
+.settings-profile-preview-section>h4{margin:0 0 8px;font-size:14px}
+.settings-profile-preview-section>.muted{font-size:11px;line-height:1.5}
+#settings-profile-preview{display:flex;flex-direction:column;align-items:flex-start;gap:7px;margin-top:12px;padding:18px;border:1px solid color-mix(in srgb,var(--profile-accent,#9676ff) 55%,#454750);border-left:4px solid var(--profile-accent,#9676ff);border-radius:10px;background:linear-gradient(120deg,color-mix(in srgb,var(--profile-accent,#9676ff) 13%,#24252b),#24252b 62%);min-height:88px}
+#settings-profile-preview-name{font-size:14px;color:#f2f3f5}
+#settings-profile-preview-pronouns,#settings-profile-preview-status{font-size:11px;color:#c5c7d0}
+#settings-profile-preview-status{padding:4px 8px;border-radius:6px;background:#383a43}
+#settings-profile-preview-about{max-width:100%;margin:2px 0 0;color:#d4d6df;font-size:12px;line-height:1.55;overflow-wrap:anywhere}
+#settings-profile-preview [hidden]{display:none!important}
+html[data-theme="light"] #settings-profile-preview{background:#f1effa}
+html[data-theme="light"] #settings-profile-preview-name{color:#242638}
+html[data-theme="light"] #settings-profile-preview-pronouns,html[data-theme="light"] #settings-profile-preview-about{color:#42465a}
