@@ -10,6 +10,7 @@
     username: $("dm-username"),
     openChat: $("dm-open-button"),
     feedback: $("dm-feedback"),
+    friends: $("dm-friends-list"),
     title: $("dm-active-title"),
     peerAvatar: $("dm-peer-avatar"),
     messages: $("dm-messages"),
@@ -159,7 +160,7 @@
   };
 
   async function openChat(event) {
-    event.preventDefault();
+    if (event?.preventDefault) event.preventDefault();
     if (!userId) {
       note("Sign in first to use direct messages.", true);
       return;
@@ -252,16 +253,54 @@
     }
   }
 
+  async function loadDmFriends() {
+    if (!el.friends) return;
+    if (!userId) { el.friends.textContent = "Sign in to see your friends."; return; }
+    el.friends.textContent = "Loading friends…";
+    try {
+      const { data: rows, error } = await S.db.from("friendships")
+        .select("requester_id,addressee_id").eq("status", "accepted")
+        .or("requester_id.eq." + userId + ",addressee_id.eq." + userId);
+      if (error) throw error;
+      const ids = [...new Set((rows || []).map(row => row.requester_id === userId ? row.addressee_id : row.requester_id).filter(Boolean))];
+      if (!ids.length) { el.friends.textContent = "No friends yet. Add someone as a friend to start chatting."; return; }
+      const result = await S.db.from("profiles").select("id,username,avatar_url").in("id", ids).order("username");
+      if (result.error) throw result.error;
+      el.friends.replaceChildren();
+      (result.data || []).forEach(profile => {
+        const button = document.createElement("button");
+        button.type = "button";
+        button.className = "friend-row dm-contact-row";
+        const avatar = document.createElement("span");
+        avatar.className = "avatar";
+        if (profile.avatar_url) {
+          const image = document.createElement("img");
+          image.src = profile.avatar_url; image.alt = ""; avatar.append(image);
+        } else avatar.textContent = initials(profile.username);
+        const name = document.createElement("span");
+        name.className = "friend-name"; name.textContent = "@" + (profile.username || "friend");
+        const action = document.createElement("span");
+        action.className = "friend-action"; action.textContent = "Message →";
+        button.append(avatar, name, action);
+        button.addEventListener("click", () => {
+          el.username.value = profile.username || "";
+          el.openForm.requestSubmit();
+        });
+        el.friends.append(button);
+      });
+      if (!el.friends.children.length) el.friends.textContent = "No friend profiles found.";
+    } catch (error) {
+      el.friends.textContent = "Couldn't load friends: " + (error?.message || String(error));
+    }
+  }
+
   if (el.openButton) {
     el.openButton.addEventListener("click", () => {
       $("rail-apps-menu")?.classList.add("hidden");
       $("apps-nav")?.setAttribute("aria-expanded", "false");
-      if (!userId) {
-        note("Sign in first to use direct messages.", true);
-        return;
-      }
+      if (!userId) { note("Sign in first to use direct messages.", true); return; }
       if (!el.modal.open) el.modal.showModal();
-      setTimeout(() => el.username?.focus(), 40);
+      loadDmFriends();
     });
   }
 
@@ -290,9 +329,9 @@
     const nextId = id || null;
     if (nextId === userId) return;
     userId = nextId;
-    resetChat(nextId ? "No direct message selected" : "Sign in to use direct messages");
+    resetChat(nextId ? "Choose a friend to start chatting" : "Sign in to use direct messages");
     if (!nextId) note("Sign in to start a private conversation.");
-    else note("");
+    else { note(""); loadDmFriends(); }
   }
 
   S.db.auth.onAuthStateChange((_event, session) => {
