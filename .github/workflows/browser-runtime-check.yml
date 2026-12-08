@@ -36,15 +36,15 @@ jobs:
             if (!(await page.locator('#dm-modal').count())) throw new Error('Private message dialog is missing.');
             if (!(await page.locator('#dm-open-form').count()) || !(await page.locator('#dm-message-form').count())) throw new Error('Private message forms are missing.');
             if (await page.locator('#social-modal').count()) throw new Error('Retired group/voice modal is still present.');
-            // Exercise the Apps launcher and both destinations while signed out.
+            // Exercise the unified Home entry and its destinations while signed out.
             await page.locator('#app').evaluate(el => el.classList.remove('hidden'));
-            await page.locator('#apps-nav').click();
-            if (!(await page.locator('#rail-apps-menu').isVisible())) throw new Error('Apps launcher did not open.');
-            if ((await page.locator('#apps-nav').getAttribute('aria-expanded')) !== 'true') throw new Error('Apps launcher accessibility state did not update.');
-            await page.locator('#open-friends').click();
-            if (!(await page.locator('#friends-modal').evaluate(el => el.open))) throw new Error('Friends did not open from Apps.');
+            await page.locator('#home-nav').click();
+            if (!(await page.locator('#echo-home').isVisible())) throw new Error('Home dashboard did not open from the sidebar.');
+            if (await page.locator('#apps-nav').count()) throw new Error('Retired Apps launcher is still present.');
+            if (await page.locator('#rail-apps-menu').count()) throw new Error('Retired Apps menu is still present.');
+            await page.locator('#home-open-friends').click();
+            if (!(await page.locator('#friends-modal').evaluate(el => el.open))) throw new Error('Friends did not open from Home.');
             await page.locator('#friends-close').click();
-            await page.locator('#apps-nav').click();
             await page.locator('#open-dms').click();
             if (!(await page.locator('#dm-feedback').textContent()).includes('Sign in first')) throw new Error('Direct messages did not show the signed-out message.');
             if (await page.locator('#echo-home-logo').count()) throw new Error('Retired Home button is still present.');
