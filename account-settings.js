@@ -115,6 +115,17 @@
    const resetCustom=document.createElement("button");resetCustom.type="button";resetCustom.id="settings-profile-reset";resetCustom.textContent="Reset profile details";
    const customStatusNote=document.createElement("p");customStatusNote.className="muted";customStatusNote.textContent="About me, pronouns, status and accent are currently saved only in this browser. They are not synced to other devices or shown to other members.";
    custom.append(customTitle,aboutLabel,about,aboutCount,pronounsLabel,pronouns,statusLabel,customStatus,colorLabel,color,visibleLabel,saveCustom,copyUsername,resetCustom,customStatusNote);panel.append(custom);
+   const previewSection=document.createElement("section");previewSection.className="account-settings-section settings-profile-preview-section";
+   const previewTitle=document.createElement("h4");previewTitle.textContent="Profile preview";
+   const previewHint=document.createElement("p");previewHint.className="muted";previewHint.textContent="A private preview of these details on this device. They are not shared with other members yet.";
+   const preview=document.createElement("div");preview.className="settings-profile-preview";preview.id="settings-profile-preview";
+   const previewName=document.createElement("b");previewName.id="settings-profile-preview-name";previewName.textContent="Your username";
+   const previewPronouns=document.createElement("span");previewPronouns.id="settings-profile-preview-pronouns";
+   const previewStatus=document.createElement("span");previewStatus.id="settings-profile-preview-status";
+   const previewAbout=document.createElement("p");previewAbout.id="settings-profile-preview-about";
+   preview.append(previewName,previewPronouns,previewStatus,previewAbout);
+   previewSection.append(previewTitle,previewHint,preview);
+   panel.append(previewSection);
    const note=document.createElement("p");note.className="settings-profile-note";note.textContent="Profile pictures support PNG, JPG, WEBP and GIF files up to 2 MB.";panel.append(note);
   } else {
    const selected=settingsSections.filter(section=>entry.match.some(name=>sectionFor(section).includes(name)));
@@ -157,12 +168,32 @@
   if(detail){const bits=data.showDetails?[data.pronouns,data.status].filter(Boolean):[];detail.textContent=bits.length?bits.join(" · "):(S.profile?.avatar_url?"Your profile picture appears beside your messages, in member lists, friends and private messages.":"Add a profile picture so people can recognize you around Echo.");}
   const card=$("settings-profile-avatar")?.closest(".settings-profile-card");
   if(card)card.style.setProperty("--profile-accent",data.color);
+  renderProfilePreview(data);
  }
+ function renderProfilePreview(data){
+  const preview=$("settings-profile-preview");if(!preview)return;
+  const visible=!!data.showDetails;
+  const name=$("settings-profile-preview-name"),pronouns=$("settings-profile-preview-pronouns"),customStatus=$("settings-profile-preview-status"),about=$("settings-profile-preview-about");
+  name.textContent=S.profile?.username?"@"+S.profile.username:"Your username";
+  pronouns.textContent=visible&&data.pronouns?data.pronouns:"";
+  customStatus.textContent=visible&&data.status?data.status:"";
+  about.textContent=visible&&data.about?data.about:"";
+  about.hidden=!(visible&&data.about);
+  pronouns.hidden=!(visible&&data.pronouns);
+  customStatus.hidden=!(visible&&data.status);
+  preview.style.setProperty("--profile-accent",data.color);
+ }
+ function currentProfileCustomForm(){return {about:$("settings-profile-about").value.trim(),pronouns:$("settings-profile-pronouns").value.trim(),status:$("settings-profile-status").value.trim(),color:$("settings-profile-color").value,showDetails:$("settings-profile-show-details").checked}}
  function saveProfileCustom(){
-  const data={about:$("settings-profile-about").value.trim(),pronouns:$("settings-profile-pronouns").value.trim(),status:$("settings-profile-status").value.trim(),color:$("settings-profile-color").value,showDetails:$("settings-profile-show-details").checked};
+  const data=currentProfileCustomForm();
   try{localStorage.setItem(PROFILE_CUSTOM_KEY,JSON.stringify(data));paintProfileCustom();say("Profile details saved on this device.")}catch{say("Could not save profile details in this browser.",true)}
  }
- $("settings-profile-about")?.addEventListener("input",()=>{$("settings-profile-about-count").textContent=$("settings-profile-about").value.length+" / 190"});
+ function updateProfilePreviewFromForm(){renderProfilePreview(currentProfileCustomForm())}
+ $("settings-profile-about")?.addEventListener("input",()=>{$("settings-profile-about-count").textContent=$("settings-profile-about").value.length+" / 190";updateProfilePreviewFromForm()});
+ $("settings-profile-pronouns")?.addEventListener("input",updateProfilePreviewFromForm);
+ $("settings-profile-status")?.addEventListener("input",updateProfilePreviewFromForm);
+ $("settings-profile-color")?.addEventListener("input",updateProfilePreviewFromForm);
+ $("settings-profile-show-details")?.addEventListener("change",updateProfilePreviewFromForm);
  $("settings-profile-about")?.addEventListener("change",saveProfileCustom);
  $("settings-profile-pronouns")?.addEventListener("change",saveProfileCustom);
  $("settings-profile-status")?.addEventListener("change",saveProfileCustom);
