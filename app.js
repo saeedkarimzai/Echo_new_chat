@@ -150,10 +150,12 @@ function setupAuth(){
 }
 async function startUser(u){if(S.user?.id===u.id&&!$("app").classList.contains("hidden"))return;S.user=u;showApp()}
 async function loadServers(){let {data,error}=await S.db.from("server_members").select("server_id,servers(id,name,owner_id,created_at,discoverable,description,category)").eq("user_id",S.user.id);if(error)throw error;S.servers=(data||[]).map(x=>x.servers).filter(Boolean);renderServers();if(S.servers.length){await selectServer(S.server&&S.servers.some(x=>x.id===S.server.id)?S.server.id:S.servers[0].id);if(typeof window.echoLoadMembers==="function")await window.echoLoadMembers()}else{if(typeof window.echoRenderMembers==="function")window.echoRenderMembers();S.server=null;S.channels=[];S.channel=null;renderChannels();$("server-name").textContent="Pick a server";$("messages").innerHTML="";$("empty").classList.remove("hidden");$("empty").querySelector("h2").textContent="Welcome to YAPPER."; $("empty").querySelector("p").textContent="Create a server or join one to start chatting."; $("message-input").disabled=true;$("send").disabled=true;if($("emoji-toggle"))$("emoji-toggle").disabled=true}}
-function renderServers(){let root=$("servers");root.innerHTML="";S.servers.forEach(s=>{let b=document.createElement("button");b.className="server-pill"+(S.server?.id===s.id?" active":"");b.textContent=initial(s.name);b.title=s.name;b.onclick=()=>selectServer(s.id).catch(e=>toast(err(e)));root.append(b)})}\nfunction setEchoHome(active){const home=$("echo-home"),nav=$("home-nav");if(!home||!nav)return;home.classList.toggle("hidden",!active);$("app").classList.toggle("home-active",!!active);nav.classList.toggle("active",!!active);if(active){nav.setAttribute("aria-current","page");renderEchoHome()}else nav.removeAttribute("aria-current")}
+function renderServers(){let root=$("servers");root.innerHTML="";S.servers.forEach(s=>{let b=document.createElement("button");b.className="server-pill"+(S.server?.id===s.id?" active":"");b.textContent=initial(s.name);b.title=s.name;b.onclick=()=>selectServer(s.id).catch(e=>toast(err(e)));root.append(b)})}
+function setEchoHome(active){const home=$("echo-home"),nav=$("home-nav");if(!home||!nav)return;home.classList.toggle("hidden",!active);$("app").classList.toggle("home-active",!!active);nav.classList.toggle("active",!!active);if(active){nav.setAttribute("aria-current","page");renderEchoHome()}else nav.removeAttribute("aria-current")}
 function renderEchoHome(){const root=$("home-server-grid");if(!root)return;const username=S.profile?.username||S.user?.email?.split("@")[0]||"there";$("echo-home-greeting").textContent="Welcome back, "+username+".";const count=S.servers.length;$("home-server-count").textContent=count+" "+(count===1?"server":"servers");root.replaceChildren();if(!count){const empty=document.createElement("div");empty.className="echo-home-empty";const title=document.createElement("b");title.textContent="Your Echo is just getting started.";const copy=document.createElement("span");copy.textContent="Create a server or join a community to get chatting.";empty.append(title,copy);root.append(empty);return}S.servers.forEach(server=>{const card=document.createElement("button");card.type="button";card.className="echo-home-server-card";const icon=document.createElement("span");icon.className="echo-home-server-icon";icon.textContent=initial(server.name);const copy=document.createElement("span");copy.className="echo-home-server-copy";const title=document.createElement("b");title.textContent=server.name;const detail=document.createElement("small");detail.textContent=server.id===S.server?.id&&S.channel?"Last open: #"+S.channel.name:"Open community";copy.append(title,detail);const arrow=document.createElement("span");arrow.className="echo-home-server-arrow";arrow.textContent="→";card.append(icon,copy,arrow);card.addEventListener("click",()=>{setEchoHome(false);selectServer(server.id).catch(error=>toast(err(error)))});root.append(card)})}
 
-async function selectServer(id){\n setEchoHome(false);
+async function selectServer(id){
+ setEchoHome(false);
  S.server=S.servers.find(s=>s.id===id)||null;
  S.channel=null;renderServers();applyServerPreferenceUI();
  $("server-name").textContent=S.server?.name||"Pick a server";
@@ -214,7 +216,8 @@ function renderChannels(){
  });
 }
 let channelRequestToken=0;
-async function selectChannel(id){\n setEchoHome(false);
+async function selectChannel(id){
+ setEchoHome(false);
  const token=++channelRequestToken;
  S.channel=S.channels.find(c=>c.id===id)||null;
  renderChannels();
