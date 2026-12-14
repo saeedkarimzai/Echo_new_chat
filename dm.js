@@ -33,6 +33,15 @@
   el.messageForm.addEventListener("submit",async event=>{event.preventDefault();const content=String(el.input.value||"").trim();if(!content||!peerId||!userId||sending)return;sending=true;el.send.disabled=true;try{await sendMessage(content);el.input.value="";}catch(e){note(e.message||String(e),true);}finally{sending=false;el.send.disabled=!peerId;if(peerId)el.input.focus();}});
   el.input.addEventListener("keydown",e=>{if(e.key==="Enter"&&!e.shiftKey){e.preventDefault();el.messageForm.requestSubmit();}});
   function setUser(id){if(id===userId)return;userId=id||null;profiles.clear();resetChat(userId?"Choose a conversation":"Sign in to use direct messages");if(!userId){el.friends.textContent="Sign in to see your friends.";el.recent.textContent="Sign in to see conversations.";}else if(el.modal.open){loadFriends();loadRecent();}}
+  window.addEventListener("echo:dm-block-state", event => {
+    if (event.detail?.blocked) {
+      chatVersion++;
+      stopSubscription();
+      window.yapperDmTypingLeave?.();
+    } else if (peerProfile && peerId) {
+      openProfile(peerProfile).catch(error => note(error.message || String(error), true));
+    }
+  });
   S.db.auth.onAuthStateChange((_event,session)=>setUser(session?.user?.id||null));
   S.db.auth.getSession().then(({data,error})=>{if(error)note(error.message,true);setUser(data?.session?.user?.id||null);}).catch(e=>note(e.message||String(e),true));
   window.addEventListener("beforeunload",stopSubscription);
