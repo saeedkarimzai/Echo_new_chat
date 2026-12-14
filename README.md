@@ -81,3 +81,17 @@ Commands in a channel:
 - `!testbot test` sends three real database messages with short pauses to exercise Realtime delivery.
 
 The function requires a signed-in user who is already a member of the selected server. It uses the Supabase Edge Function's server-side `SUPABASE_SERVICE_ROLE_KEY` environment variable to create and manage the dedicated bot identity. No SQL migration or manually created bot password is required.
+
+
+## Legal and safety review (draft)
+
+The repository includes draft Terms of Service and a draft Privacy Notice under \`legal/\`, plus a launch checklist. **These are working drafts, not final legal documents and not proof of compliance.** They intentionally contain placeholders for the operator's legal name, monitored contact addresses, effective date, provider regions, retention periods, age policy, and jurisdiction. Do not treat them as approved or invite the public based on them.
+
+Before public launch:
+1. Complete every item in \`legal/LEGAL-SAFETY-LAUNCH-CHECKLIST.md\`.
+2. Verify the drafts against the actual deployed app, Supabase project settings, provider contracts, data retention and support processes.
+3. Have a qualified lawyer familiar with Canadian privacy and technology law review the service and policies, including age/parental-consent requirements and any other regions where Echo will be offered.
+4. Do not add a repository licence until the owner has deliberately chosen what rights to grant to others. Confirm ownership/licensing of every third-party asset and dependency.
+5. Complete two-account authorization testing, moderation/reporting workflows, account/data deletion processes, and a security incident response plan.
+
+The current UI links to these pages with explicit draft labels. They must be replaced with approved final notices before public launch.
