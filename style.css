@@ -1798,3 +1798,9 @@ dialog button.primary:hover,.primary:hover,.auth-submit-v2:hover{background:var(
 html[data-theme="light"] #settings-profile-preview{background:#f1effa}
 html[data-theme="light"] #settings-profile-preview-name{color:#242638}
 html[data-theme="light"] #settings-profile-preview-pronouns,html[data-theme="light"] #settings-profile-preview-about{color:#42465a}
+
+/* Echo user safety controls */
+.echo-safety-button{border:1px solid rgba(255,255,255,.14);background:rgba(255,255,255,.06);color:var(--text,#f4f1ff);border-radius:9px;padding:8px 11px;font:inherit;font-size:12px;font-weight:700;cursor:pointer}
+.echo-safety-button:hover:not(:disabled){background:rgba(255,255,255,.12)}
+.echo-safety-button:disabled{opacity:.4;cursor:not-allowed}
+.echo-safety-report{color:#ffb7b7;border-color:rgba(255,120,120,.25)}
