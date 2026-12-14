@@ -83,6 +83,21 @@ Commands in a channel:
 The function requires a signed-in user who is already a member of the selected server. It uses the Supabase Edge Function's server-side `SUPABASE_SERVICE_ROLE_KEY` environment variable to create and manage the dedicated bot identity. No SQL migration or manually created bot password is required.
 
 
+
+## User safety tools (new, requires a Supabase migration)
+
+The DM header includes **Block/Unblock** and **Report** controls. To enable them on an existing Supabase project:
+
+1. Open the Supabase project used by Echo.
+2. Open **SQL Editor** and create a new query.
+3. Copy the complete contents of `SAFETY-TOOLS-SETUP.sql` into the editor.
+4. Review the SQL, then run it.
+5. Reload Echo and test with two separate accounts.
+
+Blocking removes the existing friendship and uses row-level security to prevent either participant from reading or sending direct messages. Unblocking does not automatically restore the friendship; a new friend request is needed.
+
+Reports are stored in `public.user_reports`. **There is not yet an administrator review dashboard or automatic moderation workflow**, so submitted reports are recorded but are not automatically reviewed. Do not advertise reporting as staffed or monitored until an operator review process exists. The migration changes the database only when you run it; pushing this branch does not apply it to Supabase.
+
 ## Legal and safety review (draft)
 
 The repository includes draft Terms of Service and a draft Privacy Notice under \`legal/\`, plus a launch checklist. **These are working drafts, not final legal documents and not proof of compliance.** They intentionally contain placeholders for the operator's legal name, monitored contact addresses, effective date, provider regions, retention periods, age policy, and jurisdiction. Do not treat them as approved or invite the public based on them.
