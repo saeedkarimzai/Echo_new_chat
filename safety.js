@@ -93,10 +93,10 @@
         if (!window.confirm("Block @" + (peer.username || "this user") + "? They will no longer be able to exchange direct messages with you.")) return;
         const result = await S.db.from("user_blocks").insert({ blocker_id: userId, blocked_id: peer.id });
         if (result.error) throw result.error;
+        blocked = true;
         const friendship = await S.db.from("friendships").delete()
           .or("and(requester_id.eq." + userId + ",addressee_id.eq." + peer.id + "),and(requester_id.eq." + peer.id + ",addressee_id.eq." + userId + ")");
-        if (friendship.error) throw friendship.error;
-        blocked = true;
+        if (friendship.error) note("User blocked, but the old friend connection could not be removed: " + friendship.error.message, true);
         note("User blocked. Direct messaging is disabled.", false);
       }
       applyBlockedState();
