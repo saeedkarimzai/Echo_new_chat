@@ -1,4 +1,4 @@
-name: YAPPER browser runtime checks
+name: Echo browser runtime checks
 on:
   push:
   pull_request:
@@ -31,8 +31,8 @@ jobs:
             await page.goto('http://127.0.0.1:8000/index.html', { waitUntil: 'domcontentloaded' });
             await page.waitForSelector('#auth-form');
             await page.waitForTimeout(1500);
-            if (!(await page.locator('#auth-submit').isVisible())) throw new Error('YAPPER sign-in form did not initialize.');
-            if (!(await page.locator('#app').count())) throw new Error('YAPPER app shell is missing.');
+            if (!(await page.locator('#auth-submit').isVisible())) throw new Error('Echo sign-in form did not initialize.');
+            if (!(await page.locator('#app').count())) throw new Error('Echo app shell is missing.');
             if (!(await page.locator('#dm-modal').count())) throw new Error('Private message dialog is missing.');
             if (!(await page.locator('#dm-open-form').count()) || !(await page.locator('#dm-message-form').count())) throw new Error('Private message forms are missing.');
             if (await page.locator('#social-modal').count()) throw new Error('Retired group/voice modal is still present.');

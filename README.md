@@ -1,6 +1,6 @@
-# YAPPER
+# Echo
 
-**Live site:** https://saeedkarimzai.github.io/yapper-test-1/
+**Live site:** https://saeedkarimzai.github.io/Echo_new_chat/
 
 
 A Discord-inspired browser chat app built with HTML, CSS, JavaScript, and Supabase. No Node.js or build step is required.
@@ -55,7 +55,7 @@ The old `yapper.chat` custom-domain mapping was removed because that domain reso
 **Important:** GitHub commits do not apply SQL to your live Supabase project. Back up an existing database, then review and run `COMPLETE-SETUP.sql` in Supabase SQL Editor. Keep the `private` schema out of the exposed Data API schemas.
 
 
-Group-chat and voice-call features were removed from the current YAPPER interface. Existing legacy group/voice tables are not dropped by the setup script, but direct client access is revoked; private one-to-one messages remain available between accepted friends.
+Group-chat and voice-call features were removed from the current Echo interface. Existing legacy group/voice tables are not dropped by the setup script, but direct client access is revoked; private one-to-one messages remain available between accepted friends.
 
 
 ## GIF search
@@ -66,11 +66,11 @@ One-time setup:
 1. Create a GIPHY Web API key at https://developers.giphy.com/dashboard/.
 2. In the Supabase project, open **Edge Functions → Secrets**.
 3. Add a secret named `GIPHY_API_KEY` and set its value to the GIPHY key.
-4. Refresh YAPPER. The GIF buttons in server chat and private DMs use the same server-side key.
+4. Refresh Echo. The GIF buttons in server chat and private DMs use the same server-side key.
 
 The Edge Function requires a signed-in Supabase session and requests PG-13-rated GIFs. If the secret is missing, GIF search returns a setup error. Selected GIF URLs are stored in the existing message content, so no database migration is required.
 
-## YAPPER Test Bot
+## Echo Test Bot
 
 The **🤖 Test bot** button adds a dedicated authenticated bot account (`yapper_test_bot`) to the selected server. It is created automatically on first use by the `yapper-test-bot` Edge Function; the browser never receives the service-role key.
 
