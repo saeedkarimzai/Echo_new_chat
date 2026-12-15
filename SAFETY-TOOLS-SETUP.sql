@@ -1,6 +1,6 @@
 -- Echo user safety tools: blocks and abuse reports.
 -- Run this migration in Supabase SQL Editor after COMPLETE-SETUP.sql.
--- This does not create an admin dashboard; report review still needs an operator workflow.
+-- MODERATION-DASHBOARD-SETUP.sql adds a separate initial CEO review queue after this migration.
 
 create table if not exists public.user_blocks (
   blocker_id uuid not null references auth.users(id) on delete cascade,
