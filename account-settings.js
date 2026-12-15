@@ -74,9 +74,22 @@
    const heading=document.createElement("h4");heading.textContent="Current session";
    const browser=document.createElement("p");browser.id="settings-device-browser";browser.textContent=navigator.userAgent;
    const signed=document.createElement("p");signed.id="settings-device-signed";signed.textContent="Sign-in details load with your account.";
-   const note=document.createElement("p");note.className="muted";note.textContent="Echo can identify this browser session, but it cannot currently list or remotely revoke other sessions.";
+   const note=document.createElement("p");note.className="muted";note.textContent="You can sign out this browser or revoke refresh sessions for all devices. Other devices may keep using an already-issued access token until that token expires.";
    const signout=document.createElement("button");signout.type="button";signout.textContent="Sign out of this device";signout.addEventListener("click",()=>$("account-signout").click());
-   card.append(heading,browser,signed,note,signout);panel.append(card);
+   const globalSignout=document.createElement("button");globalSignout.type="button";globalSignout.className="settings-danger-button";globalSignout.textContent="Sign out all devices";
+   globalSignout.addEventListener("click",async()=>{
+    if(!S?.db||!S.user)return say("Sign in before managing sessions.",true);
+    if(!confirm("Sign out of Echo on every device? You will need to sign in again on this device too."))return;
+    globalSignout.disabled=true;
+    try{
+     const {error}=await S.db.auth.signOut({scope:"global"});
+     if(error)throw error;
+     say("All refresh sessions have been revoked. Existing access tokens may remain valid until they expire.");
+     dialog.close();
+    }catch(error){say(error.message||String(error),true)}
+    finally{globalSignout.disabled=false}
+   });
+   card.append(heading,browser,signed,note,signout,globalSignout);panel.append(card);
   } else if(entry.id==="data"){
    const card=document.createElement("section");card.className="account-settings-section settings-info-card";
    const heading=document.createElement("h4");heading.textContent="Your local Echo preferences";
