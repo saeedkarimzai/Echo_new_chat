@@ -11,8 +11,6 @@
   let userId = null;
   let peer = null;
   let blocked = false;
-  let stateRequest = 0;
-  let actionBusy = false;
 
   const blockButton = document.createElement("button");
   blockButton.type = "button";
@@ -38,54 +36,42 @@
 
   function applyBlockedState() {
     if (input) {
-      input.disabled = !peer || blocked || actionBusy;
-      input.placeholder = blocked
-        ? "Unblock this user to resume messaging."
-        : "Message privately…";
+      input.disabled = !peer || blocked;
+      input.placeholder = blocked ? "Unblock this user to resume messaging." : "Message privately…";
     }
-    if (send) send.disabled = !peer || blocked || actionBusy;
+    if (send) send.disabled = !peer || blocked;
     blockButton.textContent = blocked ? "Unblock" : "Block";
     blockButton.setAttribute("aria-label", blocked ? "Unblock this user" : "Block this user");
-    blockButton.disabled = !userId || !peer || actionBusy;
-    reportButton.disabled = !userId || !peer || actionBusy;
   }
 
   async function refreshBlockState() {
-    const request = ++stateRequest;
-    const viewerId = userId;
-    const targetId = peer?.id || null;
-    if (!viewerId || !targetId) {
+    if (!userId || !peer) {
       blocked = false;
+      blockButton.disabled = true;
+      reportButton.disabled = true;
       applyBlockedState();
       return;
     }
-
     blockButton.disabled = true;
-    reportButton.disabled = true;
-    try {
-      const result = await S.db.from("user_blocks")
-        .select("blocked_id")
-        .eq("blocker_id", viewerId)
-        .eq("blocked_id", targetId)
-        .maybeSingle();
-      if (result.error) throw result.error;
-      // Ignore stale responses if the user or DM changed while the query ran.
-      if (request !== stateRequest || viewerId !== userId || targetId !== peer?.id) return;
-      blocked = !!result.data;
-      applyBlockedState();
-    } catch (error) {
-      if (request !== stateRequest || viewerId !== userId || targetId !== peer?.id) return;
-      blocked = false;
-      applyBlockedState();
-      note("Safety tools need the Supabase safety migration before they can be used. " +
-        (error.message || ""), true);
+    reportButton.disabled = false;
+    const result = await S.db.from("user_blocks")
+      .select("blocked_id")
+      .eq("blocker_id", userId)
+      .eq("blocked_id", peer.id)
+      .maybeSingle();
+    if (result.error) {
+      note("Safety tools need the Supabase safety migration before they can be used.", true);
+      blockButton.disabled = true;
+      return;
     }
+    blocked = !!result.data;
+    blockButton.disabled = false;
+    applyBlockedState();
   }
 
   window.addEventListener("echo:dm-peer", event => {
     peer = event.detail || null;
-    blocked = false;
-    refreshBlockState();
+    refreshBlockState().catch(error => note(error.message || String(error), true));
   });
 
   window.addEventListener("echo:dm-block-state", event => {
@@ -94,123 +80,74 @@
   });
 
   blockButton.addEventListener("click", async () => {
-    if (!userId || !peer || actionBusy) return;
-    const viewerId = userId;
-    const target = { id: peer.id, username: peer.username || "this user" };
-    const wasBlocked = blocked;
-    if (!wasBlocked &&
-        !window.confirm("Block @" + target.username +
-          "? They will no longer be able to exchange direct messages with you.")) return;
-
-    actionBusy = true;
-    applyBlockedState();
+    if (!userId || !peer) return;
+    blockButton.disabled = true;
     try {
-      if (wasBlocked) {
+      if (blocked) {
         const result = await S.db.from("user_blocks").delete()
-          .eq("blocker_id", viewerId).eq("blocked_id", target.id);
+          .eq("blocker_id", userId).eq("blocked_id", peer.id);
         if (result.error) throw result.error;
+        blocked = false;
+        note("User unblocked. You can send a new friend request if needed.", false);
       } else {
-        const result = await S.db.from("user_blocks").insert({
-          blocker_id: viewerId,
-          blocked_id: target.id
-        });
+        if (!window.confirm("Block @" + (peer.username || "this user") + "? They will no longer be able to exchange direct messages with you.")) return;
+        const result = await S.db.from("user_blocks").insert({ blocker_id: userId, blocked_id: peer.id });
         if (result.error) throw result.error;
-
-        // The block itself is the security boundary. Removing the friendship is
-        // cleanup; report a cleanup failure honestly without undoing the block.
+        blocked = true;
         const friendship = await S.db.from("friendships").delete()
-          .or("and(requester_id.eq." + viewerId + ",addressee_id.eq." + target.id +
-            "),and(requester_id.eq." + target.id + ",addressee_id.eq." + viewerId + ")");
-        if (friendship.error) {
-          note("User blocked. The friend connection could not be removed: " +
-            friendship.error.message, true);
-        }
+          .or("and(requester_id.eq." + userId + ",addressee_id.eq." + peer.id + "),and(requester_id.eq." + peer.id + ",addressee_id.eq." + userId + ")");
+        if (friendship.error) note("User blocked, but the old friend connection could not be removed: " + friendship.error.message, true);
+        note("User blocked. Direct messaging is disabled.", false);
       }
-
-      if (viewerId !== userId || target.id !== peer?.id) return;
-      blocked = !wasBlocked;
       applyBlockedState();
-      if (wasBlocked) {
-        note("User unblocked. You can send a new friend request if needed.");
-      } else if (!feedback.classList.contains("error")) {
-        note("User blocked. Direct messaging is disabled.");
-      }
-      window.dispatchEvent(new CustomEvent("echo:dm-block-state", {
-        detail: { blocked }
-      }));
+      window.dispatchEvent(new CustomEvent("echo:dm-block-state", { detail: { blocked } }));
     } catch (error) {
-      if (viewerId === userId && target.id === peer?.id) {
-        note(error.message || "The block action failed.", true);
-      }
+      note(error.message || "The block action failed.", true);
     } finally {
-      actionBusy = false;
-      applyBlockedState();
+      blockButton.disabled = false;
     }
   });
 
   reportButton.addEventListener("click", async () => {
-    if (!userId || !peer || actionBusy) return;
-    const viewerId = userId;
-    const targetId = peer.id;
-    const category = window.prompt(
-      "Report category: harassment, spam, threats, impersonation, inappropriate_content, or other",
-      "other"
-    );
+    if (!userId || !peer) return;
+    const category = window.prompt("Report category: harassment, spam, threats, impersonation, inappropriate_content, or other", "other");
     if (category === null) return;
     const normalized = category.trim().toLowerCase();
-    const allowed = [
-      "harassment", "spam", "threats", "impersonation",
-      "inappropriate_content", "other"
-    ];
+    const allowed = ["harassment", "spam", "threats", "impersonation", "inappropriate_content", "other"];
     if (!allowed.includes(normalized)) {
       note("Choose one of the listed report categories.", true);
       return;
     }
-    const details = window.prompt(
-      "Briefly describe what happened. Do not include passwords or private information.",
-      ""
-    );
-    if (details === null) return;
-
-    actionBusy = true;
-    applyBlockedState();
+    const details = window.prompt("Briefly describe what happened. Do not include passwords or private information.", "") || "";
+    reportButton.disabled = true;
     try {
       const result = await S.db.from("user_reports").insert({
-        reporter_id: viewerId,
-        reported_user_id: targetId,
+        reporter_id: userId,
+        reported_user_id: peer.id,
         category: normalized,
         details: details.slice(0, 2000)
       });
       if (result.error) throw result.error;
-      if (viewerId === userId && targetId === peer?.id) {
-        note("Report submitted. Keep relevant evidence. Submitting a report does not guarantee immediate review.");
-      }
+      note("Report submitted. Keep any relevant evidence. Reports are not yet connected to an admin review dashboard.", false);
     } catch (error) {
-      if (viewerId === userId && targetId === peer?.id) {
-        note(error.message || "The report could not be submitted.", true);
-      }
+      note(error.message || "The report could not be submitted.", true);
     } finally {
-      actionBusy = false;
-      applyBlockedState();
+      reportButton.disabled = false;
     }
   });
 
   S.db.auth.onAuthStateChange((_event, session) => {
     userId = session?.user?.id || null;
-    stateRequest++;
     if (!userId) {
       peer = null;
       blocked = false;
+      refreshBlockState().catch(() => {});
+    } else {
+      refreshBlockState().catch(() => {});
     }
-    refreshBlockState();
   });
-
-  S.db.auth.getSession().then(({ data, error }) => {
-    if (error) {
-      note(error.message || "Could not load your session.", true);
-      return;
-    }
+  S.db.auth.getSession().then(({ data }) => {
     userId = data?.session?.user?.id || null;
-    refreshBlockState();
-  }).catch(error => note(error.message || String(error), true));
+    refreshBlockState().catch(() => {});
+  });
 })();

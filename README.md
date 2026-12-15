@@ -111,3 +111,19 @@ Before public launch:
 5. Complete two-account authorization testing, moderation/reporting workflows, account/data deletion processes, and a security incident response plan.
 
 The current UI links to these pages with explicit draft labels. They must be replaced with approved final notices before public launch.
+
+
+## Admin moderation dashboard (draft)
+
+The moderation dashboard is part of the existing CEO control panel and is available only when the signed-in account is present in `public.admin_users`. The browser UI is not the security boundary: Supabase row-level security must be installed before report review works.
+
+Required SQL order (GitHub does not apply these migrations):
+
+1. Run `COMPLETE-SETUP.sql`.
+2. Run `CEO-SETUP.sql` to create the admin verification function and admin table.
+3. Run `SAFETY-TOOLS-SETUP.sql` to create block and report tables.
+4. Run `MODERATION-DASHBOARD-SETUP.sql` to grant the verified CEO role report-review access and create the moderation activity log.
+
+The migration grants admins access to report records and the ability to update only the `status` column. It does not grant access to private direct-message contents. Moderation actions are recorded in `public.moderation_actions`. Test with separate ordinary and admin accounts before production use. Do not run these migrations against production until the schema, policies, and admin identity have been reviewed.
+
+This is an initial review queue, not a complete trust-and-safety operation. It has no automated alerting, appeal workflow, evidence-retention policy, staff roles, or service-level response guarantee. Report status changes and notes are audit logged, but reports still require a human reviewer.
