@@ -84,19 +84,20 @@ The function requires a signed-in user who is already a member of the selected s
 
 
 
-## User safety tools (new, requires a Supabase migration)
+## User safety tools (requires a Supabase migration)
 
-The DM header includes **Block/Unblock** and **Report** controls. To enable them on an existing Supabase project:
+The DM header includes **Block/Unblock** and **Report** controls. The SQL migration is not applied automatically by GitHub.
 
-1. Open the Supabase project used by Echo.
-2. Open **SQL Editor** and create a new query.
-3. Copy the complete contents of `SAFETY-TOOLS-SETUP.sql` into the editor.
-4. Review the SQL, then run it.
-5. Reload Echo and test with two separate accounts.
+Before enabling it:
+1. Use a separate non-production Supabase project.
+2. Confirm that the project's schema matches the prerequisites in `COMPLETE-SETUP.sql`.
+3. Review the complete `SAFETY-TOOLS-SETUP.sql` migration.
+4. Apply it only to that non-production project, then test with two separate accounts.
+5. Verify block persistence, both directions of DM denial, message-read denial, realtime behavior, and report submission.
 
 Blocking removes the existing friendship and uses row-level security to prevent either participant from reading or sending direct messages. Unblocking does not automatically restore the friendship; a new friend request is needed.
 
-Reports are stored in `public.user_reports`. **There is not yet an administrator review dashboard or automatic moderation workflow**, so submitted reports are recorded but are not automatically reviewed. Do not advertise reporting as staffed or monitored until an operator review process exists. The migration changes the database only when you run it; pushing this branch does not apply it to Supabase.
+Reports are stored in `public.user_reports`. The moderation dashboard is introduced separately by the draft moderation PR and requires `CEO-SETUP.sql` and `MODERATION-DASHBOARD-SETUP.sql` in the documented order. A stored report is not proof that a human is monitoring or reviewing it. Do not advertise staffed moderation until an operator, monitored contact channel, and response process are actually in place. Never run these draft migrations against the live project before independent review and authorization.
 
 ## Legal and safety review (draft)
 
