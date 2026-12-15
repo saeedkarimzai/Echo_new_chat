@@ -83,6 +83,22 @@ Commands in a channel:
 The function requires a signed-in user who is already a member of the selected server. It uses the Supabase Edge Function's server-side `SUPABASE_SERVICE_ROLE_KEY` environment variable to create and manage the dedicated bot identity. No SQL migration or manually created bot password is required.
 
 
+
+## User safety tools (requires a Supabase migration)
+
+The DM header includes **Block/Unblock** and **Report** controls. The SQL migration is not applied automatically by GitHub.
+
+Before enabling it:
+1. Use a separate non-production Supabase project.
+2. Confirm that the project's schema matches the prerequisites in `COMPLETE-SETUP.sql`.
+3. Review the complete `SAFETY-TOOLS-SETUP.sql` migration.
+4. Apply it only to that non-production project, then test with two separate accounts.
+5. Verify block persistence, both directions of DM denial, message-read denial, realtime behavior, and report submission.
+
+Blocking removes the existing friendship and uses row-level security to prevent either participant from reading or sending direct messages. Unblocking does not automatically restore the friendship; a new friend request is needed.
+
+Reports are stored in `public.user_reports`. The moderation dashboard is introduced separately by the draft moderation PR and requires `CEO-SETUP.sql` and `MODERATION-DASHBOARD-SETUP.sql` in the documented order. A stored report is not proof that a human is monitoring or reviewing it. Do not advertise staffed moderation until an operator, monitored contact channel, and response process are actually in place. Never run these draft migrations against the live project before independent review and authorization.
+
 ## Legal and safety review (draft)
 
 The repository includes draft Terms of Service and a draft Privacy Notice under \`legal/\`, plus a launch checklist. **These are working drafts, not final legal documents and not proof of compliance.** They intentionally contain placeholders for the operator's legal name, monitored contact addresses, effective date, provider regions, retention periods, age policy, and jurisdiction. Do not treat them as approved or invite the public based on them.
