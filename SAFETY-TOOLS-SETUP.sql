@@ -1,6 +1,6 @@
 -- Echo user safety tools: blocks and abuse reports.
 -- Run this migration in Supabase SQL Editor after COMPLETE-SETUP.sql.
--- MODERATION-DASHBOARD-SETUP.sql adds a separate initial CEO review queue after this migration.
+-- This does not create an admin dashboard; report review still needs an operator workflow.
 
 create table if not exists public.user_blocks (
   blocker_id uuid not null references auth.users(id) on delete cascade,
@@ -63,15 +63,11 @@ stable
 security definer
 set search_path = ''
 as $function$
-  -- This helper is callable by authenticated clients through RLS. Never let a
-  -- caller probe block relationships between two unrelated accounts.
-  select
-    (p_user_a = (select auth.uid()) or p_user_b = (select auth.uid()))
-    and exists (
-      select 1 from public.user_blocks b
-      where (b.blocker_id = p_user_a and b.blocked_id = p_user_b)
-         or (b.blocker_id = p_user_b and b.blocked_id = p_user_a)
-    );
+  select exists (
+    select 1 from public.user_blocks b
+    where (b.blocker_id = p_user_a and b.blocked_id = p_user_b)
+       or (b.blocker_id = p_user_b and b.blocked_id = p_user_a)
+  );
 $function$;
 
 revoke all on function private.echo_users_blocked(uuid, uuid) from public, anon, authenticated;

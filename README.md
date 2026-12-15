@@ -127,3 +127,12 @@ Required SQL order (GitHub does not apply these migrations):
 The migration grants admins access to report records and the ability to update only the `status` column. It does not grant access to private direct-message contents. Moderation actions are recorded in `public.moderation_actions`. Test with separate ordinary and admin accounts before production use. Do not run these migrations against production until the schema, policies, and admin identity have been reviewed.
 
 This is an initial review queue, not a complete trust-and-safety operation. It has no automated alerting, appeal workflow, evidence-retention policy, staff roles, or service-level response guarantee. Report status changes and notes are audit logged, but reports still require a human reviewer.
+
+
+## Account session security (draft)
+
+The Account Settings → Devices page includes a **Sign out all devices** action. It uses Supabase Auth global sign-out to revoke refresh sessions across devices. Access tokens that have already been issued can remain valid until their configured expiry, so this is not an instant cancellation of every in-flight request.
+
+The existing email update, password update, password-reset email, and current-device sign-out controls remain unchanged.
+
+Account deletion is not automated in this version. Do not promise users that deleting an account immediately erases every message, report, backup, or provider record. Before launch, implement a verified deletion-request workflow, define retention exceptions and timelines, and test the full process with Supabase Auth and database records. No account deletion or production database migration is performed by this PR.
