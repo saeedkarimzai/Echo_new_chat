@@ -1824,3 +1824,13 @@ html[data-theme="light"] #settings-profile-preview-pronouns,html[data-theme="lig
 .ceo-report-controls textarea{resize:vertical}
 .ceo-moderation #ceo-moderation-log{max-height:240px;overflow:auto}
 @media(max-width:650px){.ceo-report-controls{grid-template-columns:1fr}.ceo-moderation{padding:12px}}
+
+
+/* Echo update notice */
+.echo-update-notice{position:fixed;z-index:10000;right:18px;bottom:18px;display:flex;align-items:center;gap:12px;max-width:min(440px,calc(100vw - 28px));padding:13px 15px;border:1px solid rgba(168,145,255,.48);border-radius:12px;background:#22232a;color:#f5f2ff;box-shadow:0 12px 36px rgba(0,0,0,.38);font:500 13px/1.4 system-ui,sans-serif}
+.echo-update-notice[hidden]{display:none}
+.echo-update-notice span{flex:1}
+.echo-update-notice button{border:0;border-radius:8px;padding:8px 12px;background:#9475ff;color:#fff;font:700 12px system-ui,sans-serif;cursor:pointer;white-space:nowrap}
+.echo-update-notice button:hover{background:#a68cff}
+.echo-update-notice button:focus-visible{outline:2px solid #fff;outline-offset:2px}
+@media(max-width:480px){.echo-update-notice{left:12px;right:12px;bottom:12px;max-width:none;gap:8px;padding:11px}.echo-update-notice button{padding:8px}}
