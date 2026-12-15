@@ -63,11 +63,15 @@ stable
 security definer
 set search_path = ''
 as $function$
-  select exists (
-    select 1 from public.user_blocks b
-    where (b.blocker_id = p_user_a and b.blocked_id = p_user_b)
-       or (b.blocker_id = p_user_b and b.blocked_id = p_user_a)
-  );
+  -- This helper is callable by authenticated clients through RLS. Never let a
+  -- caller probe block relationships between two unrelated accounts.
+  select
+    (p_user_a = (select auth.uid()) or p_user_b = (select auth.uid()))
+    and exists (
+      select 1 from public.user_blocks b
+      where (b.blocker_id = p_user_a and b.blocked_id = p_user_b)
+         or (b.blocker_id = p_user_b and b.blocked_id = p_user_a)
+    );
 $function$;
 
 revoke all on function private.echo_users_blocked(uuid, uuid) from public, anon, authenticated;
