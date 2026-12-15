@@ -84,19 +84,20 @@ The function requires a signed-in user who is already a member of the selected s
 
 
 
-## User safety tools (new, requires a Supabase migration)
+## User safety tools (requires a Supabase migration)
 
-The DM header includes **Block/Unblock** and **Report** controls. To enable them on an existing Supabase project:
+The DM header includes **Block/Unblock** and **Report** controls. The SQL migration is not applied automatically by GitHub.
 
-1. Open the Supabase project used by Echo.
-2. Open **SQL Editor** and create a new query.
-3. Copy the complete contents of `SAFETY-TOOLS-SETUP.sql` into the editor.
-4. Review the SQL, then run it.
-5. Reload Echo and test with two separate accounts.
+Before enabling it:
+1. Use a separate non-production Supabase project.
+2. Confirm that the project's schema matches the prerequisites in `COMPLETE-SETUP.sql`.
+3. Review the complete `SAFETY-TOOLS-SETUP.sql` migration.
+4. Apply it only to that non-production project, then test with two separate accounts.
+5. Verify block persistence, both directions of DM denial, message-read denial, realtime behavior, and report submission.
 
 Blocking removes the existing friendship and uses row-level security to prevent either participant from reading or sending direct messages. Unblocking does not automatically restore the friendship; a new friend request is needed.
 
-Reports are stored in `public.user_reports`. This branch includes an initial administrator review queue in the CEO control panel, but it is not available until the required Supabase migrations are reviewed and applied in the documented order below. Submitting a report does not guarantee immediate review: the queue requires a human reviewer and has no automated alerting or response-time guarantee. Do not describe reports as continuously monitored. Pushing this branch does not apply any SQL to Supabase.
+Reports are stored in `public.user_reports`. The moderation dashboard is introduced separately by the draft moderation PR and requires `CEO-SETUP.sql` and `MODERATION-DASHBOARD-SETUP.sql` in the documented order. A stored report is not proof that a human is monitoring or reviewing it. Do not advertise staffed moderation until an operator, monitored contact channel, and response process are actually in place. Never run these draft migrations against the live project before independent review and authorization.
 
 ## Legal and safety review (draft)
 
@@ -111,11 +112,12 @@ Before public launch:
 
 The current UI links to these pages with explicit draft labels. They must be replaced with approved final notices before public launch.
 
+
 ## Admin moderation dashboard (draft)
 
 The moderation dashboard is part of the existing CEO control panel and is available only when the signed-in account is present in `public.admin_users`. The browser UI is not the security boundary: Supabase row-level security must be installed before report review works.
 
-Setup order in a test Supabase project:
+Required SQL order (GitHub does not apply these migrations):
 
 1. Run `COMPLETE-SETUP.sql`.
 2. Run `CEO-SETUP.sql` to create the admin verification function and admin table.
