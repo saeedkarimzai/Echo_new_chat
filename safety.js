@@ -183,7 +183,7 @@
       });
       if (result.error) throw result.error;
       if (viewerId === userId && targetId === peer?.id) {
-        note("Report submitted. Keep any relevant evidence. Reports are not yet connected to an admin review dashboard.");
+        note("Report submitted. Keep relevant evidence. Submitting a report does not guarantee immediate review.");
       }
     } catch (error) {
       if (viewerId === userId && targetId === peer?.id) {
