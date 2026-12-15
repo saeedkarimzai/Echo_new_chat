@@ -96,7 +96,7 @@ The DM header includes **Block/Unblock** and **Report** controls. To enable them
 
 Blocking removes the existing friendship and uses row-level security to prevent either participant from reading or sending direct messages. Unblocking does not automatically restore the friendship; a new friend request is needed.
 
-Reports are stored in `public.user_reports`. **There is not yet an administrator review dashboard or automatic moderation workflow**, so submitted reports are recorded but are not automatically reviewed. Do not advertise reporting as staffed or monitored until an operator review process exists. The migration changes the database only when you run it; pushing this branch does not apply it to Supabase.
+Reports are stored in `public.user_reports`. This branch includes an initial administrator review queue in the CEO control panel, but it is not available until the required Supabase migrations are reviewed and applied in the documented order below. Submitting a report does not guarantee immediate review: the queue requires a human reviewer and has no automated alerting or response-time guarantee. Do not describe reports as continuously monitored. Pushing this branch does not apply any SQL to Supabase.
 
 ## Legal and safety review (draft)
 
